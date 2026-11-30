@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Workbench\App\Models;
 
+use Asignua\FilamentActivityLogPlus\Concerns\CausesActivityPlus;
 use Asignua\FilamentActivityLogPlus\Concerns\LogsActivityPlus;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -23,6 +24,8 @@ use Workbench\Database\Factories\UserFactory;
  */
 class User extends Authenticatable implements FilamentUser
 {
+    use CausesActivityPlus;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 

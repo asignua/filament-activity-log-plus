@@ -108,6 +108,21 @@ php artisan vendor:publish --tag=filament-activity-log-plus-uuid-migration
 php artisan migrate
 ```
 
+**PostgreSQL: eager loading the activities.** With string morph ids, spatie's relations would eager-load integer keys
+as `"subject_id" in (1, 2)`, which PostgreSQL refuses on a varchar column (`operator does not exist: character varying
+= integer`). `LogsActivityPlus` already overrides `activitiesAsSubject()` to bind the keys as strings. For the user side
+(`activitiesAsCauser()`), use `CausesActivityPlus` instead of spatie's `CausesActivity` on your User model if you're on
+PostgreSQL (it includes spatie's trait; harmless on other databases):
+
+```php
+use Asignua\FilamentActivityLogPlus\Concerns\CausesActivityPlus;
+
+class User extends Authenticatable
+{
+    use CausesActivityPlus; // instead of spatie's CausesActivity
+}
+```
+
 Optionally publish the config:
 
 ```bash

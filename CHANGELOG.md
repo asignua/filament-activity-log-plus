@@ -6,9 +6,11 @@ All notable changes to `asignua/filament-activity-log-plus` are documented here.
 
 - UUID / ULID keys: records and users with `HasUuids`, `HasUlids` or any string key are logged, shown in the History action, filtered by user and reverted like integer-keyed ones. `create_activity_log_plus_table` now makes `subject_id` / `causer_id` strings (`varchar(64)`, same indexes), so integer and string keys share one table.
 - Existing tables need nothing for integer keys. To log UUID / ULID records into a table with integer morphs (an earlier install, or spatie's own migration), publish the optional `change_morph_ids_to_string_on_activity_log` migration (`--tag=filament-activity-log-plus-uuid-migration`); it skips columns that are strings already and keeps the existing ids.
-- `Activity::$subject_id` / `$causer_id` return an int for an integer key and the string for any other, whatever the column type. New `Support\Keys` (`same()`, `normalize()`).
+- `Activity::$subject_id` / `$causer_id` return an int for an integer key and the string for any other, whatever the column type. New `Support\Keys` (`same()`, `normalize()`, `forModel()`): `normalize()` makes an int only of the canonical form of an integer within PHP_INT_MAX ("42", "0"; "042" and bigger numbers stay strings), `forModel()` fits a key to a model (an int only for an integer key, a string key never cast).
 - The history and revert queries compare `subject_id` as a string (index-friendly on a string column, harmless on an integer one).
-- Role events: with UUID / ULID role keys (spatie/laravel-permission), a role id is resolved to its name instead of being logged as the id.
+- PostgreSQL: `LogsActivityPlus::activitiesAsSubject()` binds the record key as a string, lazy and eager (`Relations\StringKeyMorphMany`); Laravel eager-loaded integer keys with `whereIntegerInRaw()` (`"subject_id" in (1, 2)`), which PostgreSQL refuses against the string column. New `Concerns\CausesActivityPlus` does the same for `activitiesAsCauser()`: use it instead of spatie's `CausesActivity` on the user model.
+- The "User" filter drops a key that cannot be in an integer `causer_id` (a table not upgraded yet) instead of sending it to PostgreSQL.
+- Role events: with UUID / ULID role keys (spatie/laravel-permission), a role id is resolved to its name instead of being logged as the id. Only values that fit the role model's key type reach the role lookup (a name never meets an integer key column).
 - The suite also runs with UUID user keys (extra CI job, `FILAMENT_ACTIVITY_LOG_PLUS_TEST_USER_KEY=uuid`).
 
 ## v1.3.0 - 2026-11-10

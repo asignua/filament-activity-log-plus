@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentActivityLogPlus\Concerns;
 
+use Asignua\FilamentActivityLogPlus\Relations\StringKeyMorphMany;
 use Asignua\FilamentActivityLogPlus\Support\ActivityDiff;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\Config;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
@@ -42,6 +46,21 @@ use Spatie\Activitylog\Support\LogOptions;
 trait LogsActivityPlus
 {
     use LogsActivity;
+
+    /**
+     * spatie's relation, with the record key bound as a string, lazy and eager: eager loading it with integer keys
+     * would compare the string `subject_id` of 1.4 with integers, which PostgreSQL refuses
+     * ({@see StringKeyMorphMany}).
+     *
+     * @return MorphMany<Activity, $this>
+     */
+    public function activitiesAsSubject(): MorphMany
+    {
+        /** @var class-string<Activity> $model */
+        $model = Config::activityModel();
+
+        return StringKeyMorphMany::of($this, $model, 'subject');
+    }
 
     public function getActivitylogOptions(): LogOptions
     {

@@ -277,14 +277,41 @@ class ActivityRepository
      */
     public function whereCauserKeys(Builder $query, array $keys): Builder
     {
-        return $query->where(function (Builder $query) use ($keys): void {
-            foreach ($keys as $key) {
-                $type = Str::beforeLast($key, ':');
-                $id = Str::afterLast($key, ':');
+        // An install made before 1.4 may still have an integer `causer_id`: a key that is no integer ("abc", "042")
+        // names no causer there, and PostgreSQL would fail the query on it.
+        $integer = $keys !== [] && $this->hasIntegerColumn($query, 'causer_id');
+        $pairs = [];
 
+        foreach ($keys as $key) {
+            $id = Str::afterLast($key, ':');
+
+            if ($key === '' || !str_contains($key, ':') || $id === '' || ($integer && Keys::forType('int', $id) === null)) {
+                continue;
+            }
+
+            $pairs[] = [Str::beforeLast($key, ':'), Keys::column($id)];
+        }
+
+        if ($pairs === []) {
+            return $keys === [] ? $query : $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $query) use ($pairs): void {
+            foreach ($pairs as [$type, $id]) {
                 $query->orWhere(fn (Builder $q): Builder => $q->where('causer_type', $type)->where('causer_id', $id));
             }
         });
+    }
+
+    /**
+     * @param Builder<Activity> $query
+     */
+    private function hasIntegerColumn(Builder $query, string $column): bool
+    {
+        $model = $query->getModel();
+        $type = strtolower($model->getConnection()->getSchemaBuilder()->getColumnType($model->getTable(), $column));
+
+        return in_array($type, ['integer', 'int', 'bigint', 'smallint', 'mediumint', 'tinyint', 'int2', 'int4', 'int8'], true);
     }
 
     /**

@@ -142,8 +142,10 @@ class AuthActivitySubscriber
     private function roleNames(mixed $rolesOrIds): array
     {
         $names = [];
+        /** @var array<string, array{int|string, mixed}> $ids key => [the key fitted to the role model, as given] */
         $ids = [];
-        $integerKeys = null;
+        /** @var class-string<Model>|null $roleModel */
+        $roleModel = null;
 
         foreach (is_iterable($rolesOrIds) ? $rolesOrIds : [$rolesOrIds] as $role) {
             if ($role instanceof Model) {
@@ -153,32 +155,33 @@ class AuthActivitySubscriber
                 continue;
             }
 
-            // A whole number is an id. Any other string is a name with integer role keys, and
-            // may be an id with UUID / ULID keys (a name when no such role exists).
-            if (is_int($role) || (is_string($role) && ctype_digit($role))
-                || (is_string($role) && $role !== '' && !($integerKeys ??= $this->roleKeysAreIntegers()))) {
-                $ids[] = $role;
+            // A value that fits the role model's key may be an id: with integer keys a whole number ("42", not
+            // "042" or "admin"), with UUID / ULID / string keys any string (a name when no such role exists).
+            // Only such values reach whereKey(), so a name never meets an integer key column.
+            $roleModel ??= $this->roleModel();
+            $key = $roleModel === null ? null : Keys::forModel($roleModel, $role);
+
+            if ($key !== null) {
+                $ids[(string) $key] = [$key, $role];
 
                 continue;
             }
 
-            if (is_scalar($role)) {
+            if (is_scalar($role) && !is_bool($role) && (string) $role !== '') {
                 $names[] = (string) $role;
             }
         }
 
-        if ($ids !== []) {
-            /** @var class-string<Model> $roleModel */
-            $roleModel = config('permission.models.role');
-            $found = $roleModel::query()->whereKey($ids)->get();
+        if ($ids !== [] && $roleModel !== null) {
+            $found = $roleModel::query()->whereKey(array_column($ids, 0))->get();
 
-            foreach ($ids as $id) {
+            foreach ($ids as [$id, $given]) {
                 $role = $found->first(static fn (Model $role): bool => Keys::same($role->getKey(), $id));
 
                 if ($role === null) {
-                    // A UUID / ULID string that is no role is a name; a missing integer id is dropped.
-                    if (is_string($id) && !ctype_digit($id)) {
-                        $names[] = $id;
+                    // A string that is no role's key is a name; a missing integer id is dropped.
+                    if (is_string($given) && !ctype_digit($given)) {
+                        $names[] = $given;
                     }
 
                     continue;
@@ -192,15 +195,14 @@ class AuthActivitySubscriber
         return array_values(array_unique($names));
     }
 
-    private function roleKeysAreIntegers(): bool
+    /**
+     * @return class-string<Model>|null
+     */
+    private function roleModel(): ?string
     {
         $roleModel = config('permission.models.role');
 
-        if (!is_string($roleModel) || !is_a($roleModel, Model::class, true)) {
-            return true;
-        }
-
-        return in_array((new $roleModel)->getKeyType(), ['int', 'integer'], true);
+        return is_string($roleModel) && is_a($roleModel, Model::class, true) ? $roleModel : null;
     }
 
     /**
