@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Asignua\FilamentActivityLogPlus\Repositories;
 
 use Asignua\FilamentActivityLogPlus\Models\Activity;
+use Asignua\FilamentActivityLogPlus\Support\Keys;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -125,7 +126,7 @@ class ActivityRepository
     {
         return $this->query()
             ->where('subject_type', $subjectType)
-            ->where('subject_id', $subjectId)
+            ->where('subject_id', Keys::column($subjectId))
             ->latest('id')
             ->limit($limit)
             ->get();
@@ -144,7 +145,7 @@ class ActivityRepository
     {
         return $this->query()
             ->where('subject_type', $subjectType)
-            ->where('subject_id', $subjectId)
+            ->where('subject_id', Keys::column($subjectId))
             ->where('id', '>', $afterId)
             ->whereIn('event', $events)
             ->orderBy('id')
@@ -162,7 +163,7 @@ class ActivityRepository
     {
         return $this->query()
             ->where('subject_type', $subjectType)
-            ->where('subject_id', $subjectId)
+            ->where('subject_id', Keys::column($subjectId))
             ->whereIn('event', $events)
             ->latest('id')
             ->limit($limit)

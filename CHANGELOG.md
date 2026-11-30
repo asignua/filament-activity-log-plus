@@ -2,6 +2,15 @@
 
 All notable changes to `asignua/filament-activity-log-plus` are documented here.
 
+## v1.4.0 - 2026-11-30
+
+- UUID / ULID keys: records and users with `HasUuids`, `HasUlids` or any string key are logged, shown in the History action, filtered by user and reverted like integer-keyed ones. `create_activity_log_plus_table` now makes `subject_id` / `causer_id` strings (`varchar(64)`, same indexes), so integer and string keys share one table.
+- Existing tables need nothing for integer keys. To log UUID / ULID records into a table with integer morphs (an earlier install, or spatie's own migration), publish the optional `change_morph_ids_to_string_on_activity_log` migration (`--tag=filament-activity-log-plus-uuid-migration`); it skips columns that are strings already and keeps the existing ids.
+- `Activity::$subject_id` / `$causer_id` return an int for an integer key and the string for any other, whatever the column type. New `Support\Keys` (`same()`, `normalize()`).
+- The history and revert queries compare `subject_id` as a string (index-friendly on a string column, harmless on an integer one).
+- Role events: with UUID / ULID role keys (spatie/laravel-permission), a role id is resolved to its name instead of being logged as the id.
+- The suite also runs with UUID user keys (extra CI job, `FILAMENT_ACTIVITY_LOG_PLUS_TEST_USER_KEY=uuid`).
+
 ## v1.3.0 - 2026-11-10
 
 - Requires Filament ^5.11.2; replaced deprecated Filament API calls: `Filter::schema()` -> `form()` (1).

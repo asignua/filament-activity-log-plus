@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Asignua\FilamentActivityLogPlus\Models;
 
 use Asignua\FilamentActivityLogPlus\Casts\UnescapedJsonCollection;
+use Asignua\FilamentActivityLogPlus\Support\Keys;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 use Stringable;
 
@@ -12,6 +14,9 @@ use Stringable;
  * An entry of the log: the spatie model with a configurable table and the columns of this
  * plugin. Bound through `activitylog.activity_model` (only when the host did not set its
  * own; a host model should extend this one).
+ *
+ * `subject_id` / `causer_id` hold integer, UUID and ULID keys alike (string columns on new
+ * installs); an integer key reads back as an int either way.
  *
  * @property int $id
  * @property string|null $log_name
@@ -51,5 +56,21 @@ class Activity extends SpatieActivity
             'attribute_changes' => UnescapedJsonCollection::class,
             'properties' => UnescapedJsonCollection::class,
         ]);
+    }
+
+    /**
+     * @return Attribute<int|string|null, never>
+     */
+    protected function subjectId(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): int|string|null => Keys::normalize($value));
+    }
+
+    /**
+     * @return Attribute<int|string|null, never>
+     */
+    protected function causerId(): Attribute
+    {
+        return Attribute::get(fn (mixed $value): int|string|null => Keys::normalize($value));
     }
 }

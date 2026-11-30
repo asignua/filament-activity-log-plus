@@ -5,15 +5,23 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Workbench\App\Models\User;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        $uuid = User::usesUuidKeys();
+
+        // With UUID keys (FILAMENT_ACTIVITY_LOG_PLUS_TEST_USER_KEY=uuid) testbench's integer users table is replaced.
+        if ($uuid) {
+            Schema::dropIfExists('users');
+        }
+
         // testbench ships its own `users` migration (the workbench build runs it first).
         if (!Schema::hasTable('users')) {
-            Schema::create('users', function (Blueprint $table): void {
-                $table->id();
+            Schema::create('users', function (Blueprint $table) use ($uuid): void {
+                $uuid ? $table->uuid('id')->primary() : $table->id();
                 $table->string('name');
                 $table->string('email')->unique();
                 $table->string('password');
@@ -63,6 +71,14 @@ return new class extends Migration
             $table->foreignId('tag_id');
         });
 
+        // A record with a UUID key, logged next to the integer-keyed ones.
+        Schema::create('documents', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('title')->nullable();
+            $table->string('status')->nullable();
+            $table->timestamps();
+        });
+
         Schema::create('attachments', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('article_id');
@@ -73,7 +89,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['soft_articles', 'attachments', 'article_tag', 'tags', 'translatable_articles', 'articles', 'users'] as $table) {
+        foreach (['documents', 'soft_articles', 'attachments', 'article_tag', 'tags', 'translatable_articles', 'articles', 'users'] as $table) {
             Schema::dropIfExists($table);
         }
     }

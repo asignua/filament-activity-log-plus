@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\Schema;
  *   represents it; the feed shows roots only by default.
  * - ip: the IP of the request, stored with EVERY entry written during a request (not only
  *   authentication events). Personal data: cover it in your privacy notice and retention.
+ *
+ * `subject_id` / `causer_id` are strings (spatie's own migration makes them integers), so
+ * records and users with integer, UUID and ULID keys can share the log.
  */
 return new class extends Migration
 {
@@ -33,9 +36,9 @@ return new class extends Migration
             $table->string('log_name')->nullable()->index();
             $table->text('description');
             // Index names carry the table name: SQLite keeps them unique per database, not per table.
-            $table->nullableMorphs('subject', $this->table().'_subject');
+            $this->morph($table, 'subject');
             $table->string('event')->nullable();
-            $table->nullableMorphs('causer', $this->table().'_causer');
+            $this->morph($table, 'causer');
             $table->json('attribute_changes')->nullable();
             $table->json('properties')->nullable();
 
@@ -52,6 +55,16 @@ return new class extends Migration
             // The feed: operation roots, newest first.
             $table->index(['batch_root', 'created_at']);
         });
+    }
+
+    /**
+     * Like `nullableMorphs()`, with a string id: fits integer, UUID and ULID keys.
+     */
+    private function morph(Blueprint $table, string $name): void
+    {
+        $table->string($name.'_type')->nullable();
+        $table->string($name.'_id', 64)->nullable();
+        $table->index([$name.'_type', $name.'_id'], $this->table().'_'.$name);
     }
 
     public function down(): void

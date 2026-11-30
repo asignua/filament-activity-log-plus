@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Asignua\FilamentActivityLogPlus\Listeners;
 
+use Asignua\FilamentActivityLogPlus\Support\Keys;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
@@ -142,6 +143,7 @@ class AuthActivitySubscriber
     {
         $names = [];
         $ids = [];
+        $integerKeys = null;
 
         foreach (is_iterable($rolesOrIds) ? $rolesOrIds : [$rolesOrIds] as $role) {
             if ($role instanceof Model) {
@@ -151,8 +153,11 @@ class AuthActivitySubscriber
                 continue;
             }
 
-            if (is_int($role) || (is_string($role) && ctype_digit($role))) {
-                $ids[] = (int) $role;
+            // A whole number is an id. Any other string is a name with integer role keys, and
+            // may be an id with UUID / ULID keys (a name when no such role exists).
+            if (is_int($role) || (is_string($role) && ctype_digit($role))
+                || (is_string($role) && $role !== '' && !($integerKeys ??= $this->roleKeysAreIntegers()))) {
+                $ids[] = $role;
 
                 continue;
             }
@@ -165,14 +170,37 @@ class AuthActivitySubscriber
         if ($ids !== []) {
             /** @var class-string<Model> $roleModel */
             $roleModel = config('permission.models.role');
+            $found = $roleModel::query()->whereKey($ids)->get();
 
-            foreach ($roleModel::query()->whereKey($ids)->get() as $role) {
+            foreach ($ids as $id) {
+                $role = $found->first(static fn (Model $role): bool => Keys::same($role->getKey(), $id));
+
+                if ($role === null) {
+                    // A UUID / ULID string that is no role is a name; a missing integer id is dropped.
+                    if (is_string($id) && !ctype_digit($id)) {
+                        $names[] = $id;
+                    }
+
+                    continue;
+                }
+
                 $name = $role->getAttribute('name');
                 $names[] = is_string($name) ? $name : (string) $role->getKey();
             }
         }
 
         return array_values(array_unique($names));
+    }
+
+    private function roleKeysAreIntegers(): bool
+    {
+        $roleModel = config('permission.models.role');
+
+        if (!is_string($roleModel) || !is_a($roleModel, Model::class, true)) {
+            return true;
+        }
+
+        return in_array((new $roleModel)->getKeyType(), ['int', 'integer'], true);
     }
 
     /**

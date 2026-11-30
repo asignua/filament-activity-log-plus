@@ -62,6 +62,15 @@ class ActivityLogPlusServiceProvider extends PackageServiceProvider
 
         $this->configureActivityLog();
 
+        // Optional and on its own tag: only a table that must hold UUID / ULID keys needs it.
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../database/migrations/change_morph_ids_to_string_on_activity_log.php.stub' => database_path(
+                    'migrations/'.date('Y_m_d_His').'_change_morph_ids_to_string_on_activity_log.php',
+                ),
+            ], static::$name.'-uuid-migration');
+        }
+
         Event::listen(PivotSynced::class, [LogPivotSync::class, 'handle']);
 
         MediaAdapters::registerDefaults();

@@ -96,6 +96,18 @@ php artisan migrate
 Existing rows keep `batch_root = false`, so the default "Operations only" filter hides them; switch it off in the
 log, or mark them once with `UPDATE activity_log SET batch_root = 1 WHERE batch_uuid IS NULL`. A table upgraded from activitylog v4 keeps the v4 `batch_uuid` on old rows, so for it use `UPDATE activity_log SET batch_root = 1` instead (the migration's `down()` also drops that column).
 
+**UUID / ULID keys.** Records and users with `HasUuids`, `HasUlids` or any string key are logged like integer ones,
+also side by side (UUID users editing integer-keyed records). Since 1.4 `create_activity_log_plus_table` makes
+`subject_id` and `causer_id` strings (`varchar(64)`); `$activity->subject_id` / `causer_id` still return an int for an
+integer key. A table from an earlier version, or one made by spatie's own migration (integer morphs), keeps working
+unchanged for integer keys; to log UUID / ULID records into it, publish and run the optional upgrade migration (it
+leaves columns that are already strings alone and keeps the existing ids):
+
+```bash
+php artisan vendor:publish --tag=filament-activity-log-plus-uuid-migration
+php artisan migrate
+```
+
 Optionally publish the config:
 
 ```bash
