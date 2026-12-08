@@ -6,10 +6,10 @@ namespace Asignua\FilamentActivityLogPlus\Repositories;
 
 use Asignua\FilamentActivityLogPlus\Models\Activity;
 use Asignua\FilamentActivityLogPlus\Support\Keys;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -174,7 +174,7 @@ class ActivityRepository
      * Delete the entries older than $cutoff, in chunks: one DELETE over a year of log would
      * hold its locks long enough to slow the panel down.
      */
-    public function prune(Carbon $cutoff, int $batchSize = 1000): int
+    public function prune(CarbonInterface $cutoff, int $batchSize = 1000): int
     {
         $deleted = 0;
 

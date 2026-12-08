@@ -2,6 +2,12 @@
 
 All notable changes to `asignua/filament-activity-log-plus` are documented here.
 
+## v1.4.1 - 2026-12-08
+
+- Fix: `activity-log-plus:prune` failed with a TypeError in apps that call `Date::use(CarbonImmutable::class)`. `ActivityRepository::prune()` now takes any `Carbon\CarbonInterface`.
+- The test suite also runs with immutable dates (extra CI step).
+- Upgrading: Composer bump, nothing to change.
+
 ## v1.4.0 - 2026-12-01
 
 - UUID / ULID keys: records and users with `HasUuids`, `HasUlids` or any string key are logged, shown in the History action, filtered by user and reverted like integer-keyed ones. `create_activity_log_plus_table` now makes `subject_id` / `causer_id` strings (`varchar(64)`, same indexes), so integer and string keys share one table.
