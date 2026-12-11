@@ -49,7 +49,7 @@ This plugin fixes each of those in the write layer, and ships the History action
 
 The History button on a record: a field / old / new table per entry, one row per language (`Title (uk)`, `Title (en)`), and attached / detached tag badges.
 
-![The History modal](https://raw.githubusercontent.com/asignua/filament-activity-log-plus/v1.1.1/art/history-modal.jpg)
+![The History modal of an article: each change with its user and time, old and new field values, and tags attached or detached](https://raw.githubusercontent.com/asignua/filament-activity-log-plus/v1.1.1/art/history-modal.jpg)
 
 ![The History modal, dark mode](https://raw.githubusercontent.com/asignua/filament-activity-log-plus/v1.1.1/art/history-modal-dark.jpg)
 
