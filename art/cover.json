@@ -1,0 +1,17 @@
+{
+    "shots": [],
+    "covers": [
+        {
+            "html": "../../scripts/art/cover.html",
+            "out": "cover.jpg",
+            "query": {
+                "eyebrow": "Plugin for Filament 5",
+                "title": "An activity log you can read and undo",
+                "lead": "An add-on for spatie/laravel-activitylog: per-language diffs, no phantom changes, one entry per action, a History button on every record and an opt-in Revert / Restore.",
+                "chips": "Per-locale diffs|One batch per action|Revert & restore",
+                "shot": "../../filament-activity-log-plus/art/revert-conflict.jpg",
+                "crop": "400,150,2080,1250"
+            }
+        }
+    ]
+}
